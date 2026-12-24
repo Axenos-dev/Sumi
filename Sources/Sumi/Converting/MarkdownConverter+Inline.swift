@@ -62,14 +62,14 @@ extension MarkdownConverter {
     attributes: TextAttributes
   ) {
     guard !formulas.isEmpty else {
-      text.append(NSAttributedString(string: string, attributes: attributes))
+      appendPlainText(string, to: text, attributes: attributes)
       return
     }
 
     for piece in MathExtraction.pieces(of: string) {
       switch piece {
       case .text(let part):
-        text.append(NSAttributedString(string: String(part), attributes: attributes))
+        appendPlainText(String(part), to: text, attributes: attributes)
 
       case .formula(let number):
         guard formulas.indices.contains(number) else { continue }
@@ -77,6 +77,32 @@ extension MarkdownConverter {
         let font = attributes[.font] as? NSFont ?? style.bodyFont
         text.append(formulaText(formulas[number], font: font, attributes: attributes))
       }
+    }
+  }
+
+  /// Emoji are a quarter bigger than their font size, so they get a smaller font. Then
+  /// they are about as big as the letters around them.
+  private func appendPlainText(
+    _ string: String,
+    to text: NSMutableAttributedString,
+    attributes: TextAttributes
+  ) {
+    let start = text.length
+    text.append(NSAttributedString(string: string, attributes: attributes))
+
+    // Every emoji has a byte from E2 on, and most text doesn't, so this skips the loop.
+    guard string.utf8.contains(where: { $0 >= 0xE2 }) else { return }
+    guard let font = attributes[.font] as? NSFont else { return }
+
+    let emojiFont = font.withSize(font.pointSize * 0.83)
+    var location = start
+    for character in string {
+      let length = character.utf16.count
+      if character.isEmoji {
+        let range = NSRange(location: location, length: length)
+        text.addAttribute(.font, value: emojiFont, range: range)
+      }
+      location += length
     }
   }
 
@@ -102,15 +128,15 @@ extension MarkdownConverter {
 
   // MARK: Inline code
 
-  /// Monospaced code on a gray pill. The padding inside the pill is kerning on a word
-  /// joiner before the code and on its last character, so it stays with the code when
-  /// lines wrap.
+  /// Monospaced code on a gray pill. The padding inside the pill is kerning on word
+  /// joiners around the code, so it stays with the code when lines wrap.
   func inlineCodeText(_ code: String, attributes: TextAttributes) -> NSAttributedString {
     let font = attributes[.font] as? NSFont ?? style.bodyFont
 
     // Bold text around the code makes bold code. The text storage does that anyway.
-    let codeSize = font.pointSize * 0.9
-    var codeFont = NSFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
+    let scale = font.pointSize / style.bodyFont.pointSize
+    var codeFont = style.inlineCodeFont
+    codeFont = codeFont.withSize(codeFont.pointSize * scale)
     if font.fontDescriptor.symbolicTraits.contains(.bold) {
       codeFont = codeFont.adding(.bold)
     }
@@ -118,24 +144,25 @@ extension MarkdownConverter {
     var codeAttributes = attributes
     codeAttributes[.font] = codeFont
     codeAttributes[.backgroundColor] = style.inlineCodeBackground
+    codeAttributes[.codePill] = CodePill(
+      cornerRadius: style.inlineCode.cornerRadius,
+      verticalPadding: style.inlineCode.verticalPadding
+    )
+    codeAttributes[.kern] = nil
     // Code inside a link keeps the link color.
     if attributes[.link] == nil {
       codeAttributes[.foregroundColor] = style.inlineCodeColor
     }
 
-    let padding: CGFloat = 5
-    let codeText = NSMutableAttributedString(
-      string: wordJoiner + code,
-      attributes: codeAttributes
-    )
-    let string = codeText.string as NSString
-    let lastCharacter = string.rangeOfComposedCharacterSequence(at: string.length - 1)
-    codeText.addAttribute(.kern, value: padding, range: NSRange(location: 0, length: 1))
-    codeText.addAttribute(.kern, value: padding, range: lastCharacter)
+    var paddingAttributes = codeAttributes
+    paddingAttributes[.kern] = style.inlineCode.horizontalPadding
+    let padding = NSAttributedString(string: wordJoiner, attributes: paddingAttributes)
 
     // A zero-width space lets the line break right before the code.
     let text = NSMutableAttributedString(string: zeroWidthSpace, attributes: attributes)
-    text.append(codeText)
+    text.append(padding)
+    text.append(NSAttributedString(string: code, attributes: codeAttributes))
+    text.append(padding)
     return text
   }
 
@@ -154,11 +181,14 @@ extension MarkdownConverter {
     var attributes = attributes
     attributes[.link] = url
     attributes[.foregroundColor] = style.linkColor
+    if let weight = style.link.weight, let font = attributes[.font] as? NSFont {
+      attributes[.font] = font.atLeast(NSFont.Weight(weight))
+    }
     if let icon = linkIcon(for: link, url: url, attributes: attributes) {
       text.append(icon)
     }
 
-    if style.underlinesLinks {
+    if style.link.isUnderlined {
       attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
     }
     appendInlines(link.children, to: text, attributes: attributes)

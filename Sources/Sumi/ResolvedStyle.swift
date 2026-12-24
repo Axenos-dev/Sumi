@@ -10,6 +10,7 @@ struct ResolvedStyle: Equatable {
   let bodyFont: NSFont
   let headingFonts: [NSFont]
   let codeFont: NSFont
+  let inlineCodeFont: NSFont
   let tableFont: NSFont
   let tableHeaderFont: NSFont
   let quoteFont: NSFont
@@ -23,9 +24,12 @@ struct ResolvedStyle: Equatable {
 
   let codeTheme: CodeTheme
   let lineSpacing: CGFloat
+  let letterSpacing: CGFloat
   let blockSpacing: CGFloat
-  let listIndent: CGFloat
-  let underlinesLinks: Bool
+  let link: MarkdownStyle.Link
+  let inlineCode: MarkdownStyle.InlineCode
+  let list: MarkdownStyle.List
+  let spaceWidth: CGFloat
   let showsTableRowLines: Bool
   let rendersMath: Bool
   let baseURL: URL?
@@ -72,6 +76,9 @@ struct ResolvedStyle: Equatable {
     let monospaced = NSFont.monospacedSystemFont(ofSize: size * 0.9, weight: .regular)
     let semibold = body.with(size: size, weight: .semibold)
     codeFont = resolve(style.codeBlock.font) ?? monospaced
+    inlineCodeFont =
+      resolve(style.inlineCode.font)
+      ?? .monospacedSystemFont(ofSize: size * 0.92, weight: .regular)
     tableFont = resolve(style.table.font) ?? body
     tableHeaderFont = resolve(style.table.headerFont) ?? semibold
     quoteFont = resolve(style.quote.font) ?? body
@@ -85,9 +92,12 @@ struct ResolvedStyle: Equatable {
 
     codeTheme = style.codeBlock.theme
     lineSpacing = style.lineSpacing
+    letterSpacing = style.letterSpacing
     blockSpacing = style.blockSpacing
-    listIndent = style.list.indent
-    underlinesLinks = style.link.isUnderlined
+    link = style.link
+    inlineCode = style.inlineCode
+    list = style.list
+    spaceWidth = body.advancement(forGlyph: body.glyph(withName: "space")).width
     showsTableRowLines = style.table.showsRowLines
     rendersMath = style.math.isEnabled
     baseURL = style.baseURL

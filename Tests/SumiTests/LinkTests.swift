@@ -71,7 +71,8 @@ struct LinkTests {
     }
 
     // A table finds the link under the pointer itself. Its link starts the last row.
-    table.click(at: CGPoint(x: 30, y: table.bounds.height - 8))
+    let lastCell = try #require(table.drawnTexts.last)
+    table.click(at: CGPoint(x: 30, y: lastCell.rect.midY))
 
     let expected = [
       "file:///demo/switch.go",

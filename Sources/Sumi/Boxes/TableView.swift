@@ -175,7 +175,9 @@ private final class TableMeasurements {
 
 private struct TableLayout {
   static let columnSpacing: CGFloat = 24
-  static let rowPadding: CGFloat = 11
+  static let rowPadding: CGFloat = 12.5
+  static let headerPadding: CGFloat = 9
+  static let bottomPadding: CGFloat = 10
   static let separatorHeight: CGFloat = 1
 
   static let empty = TableLayout(
@@ -190,9 +192,11 @@ private struct TableLayout {
     row == 0 ? 0 : rowPadding
   }
 
-  /// No padding below the last row, so the gap below the table is just the block spacing.
+  /// The last row has no line under it, so it gets more room before the next block.
   static func padding(belowRow row: Int, rowCount: Int) -> CGFloat {
-    row == rowCount - 1 ? 0 : rowPadding
+    if row == rowCount - 1 { return bottomPadding }
+
+    return row == 0 ? headerPadding : rowPadding
   }
 
   /// Without the spacing between columns.

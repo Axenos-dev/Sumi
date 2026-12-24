@@ -1,15 +1,19 @@
 import AppKit
 
+extension NSAttributedString.Key {
+  static let codePill = NSAttributedString.Key("SumiCodePill")
+}
+
+/// The shape of the background of inline code.
+struct CodePill: Hashable {
+  var cornerRadius: CGFloat
+  var verticalPadding: CGFloat
+}
+
 /// Draws text backgrounds, like inline code, as rounded pills. The default layout manager
 /// fills the whole line, line spacing included. The horizontal padding comes from kerns
 /// in the text, so a pill is as wide as its text.
 final class RoundedBackgroundLayoutManager: NSLayoutManager, NSLayoutManagerDelegate {
-  private static let verticalPadding: CGFloat = 3.5
-  private static let cornerRadius: CGFloat = 5
-
-  /// Where the text container is in the view that draws right now.
-  private var drawingOrigin: CGPoint = .zero
-
   override init() {
     super.init()
     delegate = self
@@ -33,8 +37,17 @@ final class RoundedBackgroundLayoutManager: NSLayoutManager, NSLayoutManagerDele
     return background == nil || backgroundBefore == nil
   }
 
+  /// Draws the pills in whole pieces. AppKit asks for the background in one piece for each
+  /// change of any attribute, so an underline would cut a pill in two.
   override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: NSPoint) {
-    drawingOrigin = origin
+    if let textStorage, let textContainer = textContainers.first {
+      let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+      textStorage.enumerateAttribute(.codePill, in: characters) { shape, range, _ in
+        guard let shape = shape as? CodePill else { return }
+        drawPill(shape, at: range.location, origin: origin, in: textContainer)
+      }
+    }
+
     super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
   }
 
@@ -45,26 +58,52 @@ final class RoundedBackgroundLayoutManager: NSLayoutManager, NSLayoutManagerDele
     color: NSColor
   ) {
     // The selection comes through here too, in its own color. It draws as usual.
+    let shape: CodePill? = attribute(.codePill, at: charRange.location)
     let background: NSColor? = attribute(.backgroundColor, at: charRange.location)
-    let font: NSFont? = attribute(.font, at: charRange.location)
-    guard background == color, let font, let textContainer = textContainers.first else {
-      super.fillBackgroundRectArray(
-        rectArray,
-        count: rectCount,
-        forCharacterRange: charRange,
-        color: color
-      )
-      return
-    }
+    guard shape == nil || background != color else { return }
 
-    let radius = Self.cornerRadius
+    super.fillBackgroundRectArray(
+      rectArray,
+      count: rectCount,
+      forCharacterRange: charRange,
+      color: color
+    )
+  }
+
+  /// Draws the whole pill around the character at `index`, with one part for each line.
+  private func drawPill(
+    _ shape: CodePill,
+    at index: Int,
+    origin: CGPoint,
+    in textContainer: NSTextContainer
+  ) {
+    guard let textStorage else { return }
+
+    var range = NSRange()
+    textStorage.attribute(
+      .codePill,
+      at: index,
+      longestEffectiveRange: &range,
+      in: textStorage.fullRange
+    )
+    let background: NSColor? = attribute(.backgroundColor, at: range.location)
+    let font: NSFont? = attribute(.font, at: range.location)
+    guard let background, let font else { return }
+
     let path = NSBezierPath()
-    for rect in UnsafeBufferPointer(start: rectArray, count: rectCount) {
-      let pill = pillRect(around: rect, font: font, in: textContainer)
-      path.append(NSBezierPath(roundedRect: pill, xRadius: radius, yRadius: radius))
+    enumerateEnclosingRects(
+      forGlyphRange: glyphRange(forCharacterRange: range, actualCharacterRange: nil),
+      withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+      in: textContainer
+    ) { rect, _ in
+      let pill = self.pillRect(around: rect, font: font, shape: shape, in: textContainer)
+        .offsetBy(dx: origin.x, dy: origin.y)
+      path.append(
+        NSBezierPath(roundedRect: pill, xRadius: shape.cornerRadius, yRadius: shape.cornerRadius)
+      )
     }
 
-    color.setFill()
+    background.setFill()
     path.fill()
   }
 
@@ -72,23 +111,23 @@ final class RoundedBackgroundLayoutManager: NSLayoutManager, NSLayoutManagerDele
   private func pillRect(
     around rect: CGRect,
     font: NSFont,
+    shape: CodePill,
     in textContainer: NSTextContainer
   ) -> CGRect {
-    let origin = drawingOrigin
-    let point = CGPoint(x: rect.midX - origin.x, y: rect.midY - origin.y)
+    let point = CGPoint(x: rect.midX, y: rect.midY)
     let glyph = glyphIndex(for: point, in: textContainer)
     let line = lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
-    let baseline = origin.y + line.minY + location(forGlyphAt: glyph).y
+    let baseline = line.minY + location(forGlyphAt: glyph).y
 
     // When code wraps, `rect` goes to the end of the line. The pill stops at the text.
     let usedLine = lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil)
-    let maxX = min(rect.maxX, origin.x + usedLine.maxX)
+    let maxX = min(rect.maxX, usedLine.maxX)
 
     return CGRect(
       x: rect.minX,
-      y: baseline - font.capHeight - Self.verticalPadding,
+      y: baseline - font.capHeight - shape.verticalPadding,
       width: maxX - rect.minX,
-      height: font.capHeight + Self.verticalPadding * 2
+      height: font.capHeight + shape.verticalPadding * 2
     )
   }
 

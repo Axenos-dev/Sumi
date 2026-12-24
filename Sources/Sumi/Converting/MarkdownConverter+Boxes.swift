@@ -94,11 +94,8 @@ extension MarkdownConverter {
     paragraphStyle.alignment = alignment
     paragraphStyle.lineSpacing = style.lineSpacing
 
-    let attributes: TextAttributes = [
-      .font: font,
-      .foregroundColor: style.textColor,
-      .paragraphStyle: paragraphStyle,
-    ]
+    var attributes = textAttributes(font: font, paragraphStyle: paragraphStyle)
+    attributes[.foregroundColor] = style.textColor
 
     let text = NSMutableAttributedString()
     appendInlines(cell.children, to: text, attributes: attributes)

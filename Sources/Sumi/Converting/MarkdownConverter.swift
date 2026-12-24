@@ -67,7 +67,17 @@ struct MarkdownConverter {
   }
 
   func bodyAttributes(_ paragraphStyle: NSParagraphStyle) -> TextAttributes {
-    [.font: style.bodyFont, .paragraphStyle: paragraphStyle]
+    textAttributes(font: style.bodyFont, paragraphStyle: paragraphStyle)
+  }
+
+  func textAttributes(font: NSFont, paragraphStyle: NSParagraphStyle) -> TextAttributes {
+    var attributes: TextAttributes = [.font: font, .paragraphStyle: paragraphStyle]
+
+    // Even a kern of 0 changes the text: it turns off the kerning of the font.
+    if style.letterSpacing != 0, font != style.codeFont {
+      attributes[.kern] = style.letterSpacing
+    }
+    return attributes
   }
 
   /// One attachment character with `attributes`.
@@ -77,6 +87,8 @@ struct MarkdownConverter {
   ) -> NSAttributedString {
     var attributes = attributes
     attributes[.attachment] = attachment
+    // A box is as wide as the text, so there's no room for a kern after it.
+    attributes[.kern] = nil
     return NSAttributedString(string: "\u{FFFC}", attributes: attributes)
   }
 
@@ -121,10 +133,12 @@ struct MarkdownConverter {
       including: \.appKit
     )
 
-    var attributes = converted?.attributes(at: 0, effectiveRange: nil) ?? [:]
-    attributes[.font] = style.headingFonts[level - 1]
-    attributes[.paragraphStyle] = headingParagraphStyle
-    return attributes
+    let attributes = converted?.attributes(at: 0, effectiveRange: nil) ?? [:]
+    let textAttributes = textAttributes(
+      font: style.headingFonts[level - 1],
+      paragraphStyle: headingParagraphStyle
+    )
+    return attributes.merging(textAttributes) { $1 }
   }
 
   // MARK: Display formulas

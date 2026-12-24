@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 typealias TextAttributes = [NSAttributedString.Key: Any]
 
@@ -10,6 +11,13 @@ extension NSAttributedString {
   func font(at index: Int) -> NSFont? {
     guard index < length else { return nil }
     return attribute(.font, at: index, effectiveRange: nil) as? NSFont
+  }
+}
+
+extension Character {
+  /// Drawn in color. FE0F asks for that, like the one in ✔️.
+  var isEmoji: Bool {
+    unicodeScalars.contains { $0.properties.isEmojiPresentation || $0 == "\u{FE0F}" }
   }
 }
 
@@ -25,6 +33,33 @@ extension NSFont {
     let traits = [NSFontDescriptor.TraitKey.weight: weight]
     let descriptor = fontDescriptor.addingAttributes([.traits: traits])
     return NSFont(descriptor: descriptor, size: size) ?? self
+  }
+
+  /// The same font, but at least as heavy as `weight`.
+  func atLeast(_ weight: NSFont.Weight) -> NSFont {
+    let traits = fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any]
+    let currentWeight = traits?[.weight] as? CGFloat ?? 0
+    guard currentWeight < weight.rawValue else { return self }
+
+    let font = with(size: pointSize, weight: weight)
+    let isItalic = fontDescriptor.symbolicTraits.contains(.italic)
+    return isItalic ? font.adding(.italic) : font
+  }
+}
+
+extension NSFont.Weight {
+  init(_ weight: Font.Weight) {
+    switch weight {
+    case .ultraLight: self = .ultraLight
+    case .thin: self = .thin
+    case .light: self = .light
+    case .medium: self = .medium
+    case .semibold: self = .semibold
+    case .bold: self = .bold
+    case .heavy: self = .heavy
+    case .black: self = .black
+    default: self = .regular
+    }
   }
 }
 

@@ -21,8 +21,14 @@ extension MarkdownConverter {
     depth: Int,
     to text: NSMutableAttributedString
   ) {
-    let markerIndent = CGFloat(depth + 1) * style.listIndent
-    let textIndent = markerIndent + style.listIndent
+    let levelWidth = style.list.indent + style.list.markerWidth
+    let markerIndent = CGFloat(depth) * levelWidth + style.list.indent
+    let marker = marker(for: item, at: index)
+
+    // A wide marker, like a task box or a long number, moves the text of its item.
+    let width = ceil(marker.size().width)
+    let markerWidth = max(style.list.markerWidth, width + 4)
+    let textIndent = markerIndent + markerWidth
 
     let children = Array(item.children)
     let firstParagraph = children.first as? Paragraph
@@ -33,12 +39,17 @@ extension MarkdownConverter {
     let paragraphStyle = listParagraphStyle(
       firstLineIndent: markerIndent,
       indent: textIndent,
-      endsList: endsList && otherBlocks.isEmpty
+      endsList: endsList && otherBlocks.isEmpty,
+      endsItem: otherBlocks.isEmpty || otherBlocks[0] is any ListItemContainer
     )
     let attributes = bodyAttributes(paragraphStyle)
 
-    text.append(marker(for: item, at: index, attributes: attributes))
-    text.append(NSAttributedString(string: " ", attributes: attributes))
+    // The space fills up the marker width, so every line starts at the same place.
+    var spaceAttributes = attributes
+    spaceAttributes[.kern] = markerWidth - width - style.spaceWidth
+    marker.addAttribute(.paragraphStyle, value: paragraphStyle, range: marker.fullRange)
+    text.append(marker)
+    text.append(NSAttributedString(string: " ", attributes: spaceAttributes))
     if let firstParagraph {
       appendInlines(firstParagraph.children, to: text, attributes: attributes)
     }
@@ -61,20 +72,21 @@ extension MarkdownConverter {
       let paragraphStyle = listParagraphStyle(
         firstLineIndent: textIndent,
         indent: textIndent,
-        endsList: endsList && isLast
+        endsList: endsList && isLast,
+        endsItem: isLast || otherBlocks[blockIndex + 1] is any ListItemContainer
       )
       let attributes = bodyAttributes(paragraphStyle)
       appendInlines(paragraph.children, to: text, attributes: attributes)
     }
   }
 
-  /// A bullet, a number, or a task box. Bullets are monospaced, so nested items line up.
+  /// A bullet, a number, or a task box.
   private func marker(
     for item: ListItem,
-    at index: Int,
-    attributes: TextAttributes
-  ) -> NSAttributedString {
+    at index: Int
+  ) -> NSMutableAttributedString {
     let body = style.bodyFont
+    let attributes: TextAttributes = [.font: body]
 
     if let checkbox = item.checkbox {
       let isChecked = checkbox == .checked
@@ -84,17 +96,26 @@ extension MarkdownConverter {
         font: body,
         copiedText: isChecked ? "[x]" : "[ ]"
       )
-      return attachmentText(box, attributes: attributes)
+      return NSMutableAttributedString(
+        attributedString: attachmentText(box, attributes: attributes)
+      )
     }
 
     if let list = item.parent as? OrderedList {
       let number = Int(list.startIndex) + index
-      return NSAttributedString(string: "\(number).", attributes: attributes)
+      return NSMutableAttributedString(string: "\(number).", attributes: attributes)
     }
 
-    var bulletAttributes = attributes
-    bulletAttributes[.font] = body.adding(.monoSpace)
-    return NSAttributedString(string: "•", attributes: bulletAttributes)
+    return NSMutableAttributedString(attributedString: bulletText(attributes: attributes))
+  }
+
+  func bulletText(attributes: TextAttributes) -> NSAttributedString {
+    let bullet = BulletAttachment(
+      size: style.list.bulletSize,
+      color: style.textColor,
+      font: attributes[.font] as? NSFont ?? style.bodyFont
+    )
+    return attachmentText(bullet, attributes: attributes)
   }
 
   /// How many lists contain `list`.

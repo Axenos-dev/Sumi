@@ -64,7 +64,14 @@ extension MarkdownConverter {
       } else {
         marker = list is OrderedList ? "\(start + index)." : "•"
       }
-      appendQuoteListItem(item, marker: marker, to: text, font: font, indent: indent)
+      appendQuoteListItem(
+        item,
+        marker: marker,
+        to: text,
+        font: font,
+        indent: indent,
+        spacingBefore: index > 0 ? style.list.itemSpacing : style.blockSpacing
+      )
     }
   }
 
@@ -74,9 +81,11 @@ extension MarkdownConverter {
     marker: String,
     to text: NSMutableAttributedString,
     font: NSFont,
-    indent: CGFloat
+    indent: CGFloat,
+    spacingBefore: CGFloat
   ) {
     let markerWidth: CGFloat = 20
+    let markerLocation = text.length > 0 ? text.length + 1 : 0
     let children = Array(item.children)
     let firstParagraph = children.first as? Paragraph
     let firstInlines = firstParagraph.map { Array($0.children) } ?? []
@@ -86,8 +95,14 @@ extension MarkdownConverter {
       to: text,
       font: font,
       indent: indent,
-      hangingIndent: markerWidth
+      hangingIndent: markerWidth,
+      spacingBefore: spacingBefore
     )
+    if marker == "•" {
+      let attributes = text.attributes(at: markerLocation, effectiveRange: nil)
+      let range = NSRange(location: markerLocation, length: 1)
+      text.replaceCharacters(in: range, with: bulletText(attributes: attributes))
+    }
 
     let rest = firstParagraph == nil ? children : Array(children.dropFirst())
     appendQuoteBlocks(rest, to: text, font: font, indent: indent + markerWidth)
@@ -98,7 +113,8 @@ extension MarkdownConverter {
     to text: NSMutableAttributedString,
     font: NSFont,
     indent: CGFloat,
-    hangingIndent: CGFloat = 0
+    hangingIndent: CGFloat = 0,
+    spacingBefore: CGFloat? = nil
   ) {
     let paragraphStyle = NSMutableParagraphStyle()
     paragraphStyle.lineSpacing = style.lineSpacing
@@ -111,13 +127,11 @@ extension MarkdownConverter {
     }
 
     // Space goes above each paragraph, so the last one leaves no gap at the bottom.
-    paragraphStyle.paragraphSpacingBefore = text.length > 0 ? style.blockSpacing : 0
+    let spacing = spacingBefore ?? style.blockSpacing
+    paragraphStyle.paragraphSpacingBefore = text.length > 0 ? spacing : 0
 
-    let attributes: TextAttributes = [
-      .font: font,
-      .foregroundColor: style.textColor,
-      .paragraphStyle: paragraphStyle,
-    ]
+    var attributes = textAttributes(font: font, paragraphStyle: paragraphStyle)
+    attributes[.foregroundColor] = style.textColor
 
     // The line break belongs to the paragraph before it, so it gets that style.
     if text.length > 0 {

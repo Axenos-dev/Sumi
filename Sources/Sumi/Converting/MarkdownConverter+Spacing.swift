@@ -2,8 +2,9 @@ import AppKit
 import Markdown
 
 /// Vertical spacing. Lines in a paragraph get the line spacing, and blocks get the
-/// component spacing. List items and the text under a heading get half of it, so they
-/// stay together. A heading also gets half above it, on top of the usual block spacing.
+/// component spacing. The text under a heading gets half of it, and list items have
+/// their own spacing, so they stay together. A heading also gets half above it, on top of
+/// the usual block spacing.
 ///
 /// TextKit puts the line spacing between every two lines, also between blocks. So the gap
 /// between two blocks is the component spacing plus the line spacing.
@@ -18,13 +19,20 @@ extension MarkdownConverter {
     return paragraphStyle(spacingBefore: half, spacingAfter: half)
   }
 
-  /// For a paragraph in a list item. The last one gets full block spacing below.
+  /// For a paragraph in a list item. The last one in the list gets full block spacing
+  /// below, and one with more text of its item below gets half.
   func listParagraphStyle(
     firstLineIndent: CGFloat,
     indent: CGFloat,
-    endsList: Bool
+    endsList: Bool,
+    endsItem: Bool
   ) -> NSParagraphStyle {
-    let spacing = endsList ? style.blockSpacing : style.blockSpacing / 2
+    let spacing: CGFloat
+    if endsList {
+      spacing = style.blockSpacing
+    } else {
+      spacing = endsItem ? style.list.itemSpacing : style.blockSpacing / 2
+    }
 
     let listStyle = paragraphStyle(spacingAfter: spacing)
     listStyle.firstLineHeadIndent = firstLineIndent

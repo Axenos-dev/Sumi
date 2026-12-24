@@ -16,6 +16,9 @@ public struct MarkdownStyle: Equatable, Sendable {
   public var textColor: Color = .primary
   public var lineSpacing: CGFloat = 6
 
+  /// Extra space after every letter, for looser or tighter text. Code keeps its own.
+  public var letterSpacing: CGFloat = 0
+
   /// The space between blocks: paragraphs, lists, code blocks, and so on.
   public var blockSpacing: CGFloat = 14
 
@@ -48,11 +51,25 @@ public struct MarkdownStyle: Equatable, Sendable {
 
     /// Underlines every link. Otherwise only the link under the pointer gets one.
     public var isUnderlined = false
+
+    /// Without one, links are as heavy as the text around them. Links in heavier text,
+    /// like headings, keep the weight of that text.
+    public var weight: Font.Weight?
   }
 
   public struct InlineCode: Equatable, Sendable {
+    /// The font in body text. In bigger text, like headings, the code grows too. Without
+    /// one, inline code uses a monospaced font a bit smaller than the body.
+    public var font: Font?
     public var color: Color = .primary
     public var background = Color(nsColor: .markdownCodeBackground)
+    public var cornerRadius: CGFloat = 6
+
+    /// The space between the code and the left and right edges of its background.
+    public var horizontalPadding: CGFloat = 6.5
+
+    /// The space above the capital letters and below the baseline.
+    public var verticalPadding: CGFloat = 4.6
   }
 
   public struct CodeBlock: Equatable, Sendable {
@@ -80,8 +97,16 @@ public struct MarkdownStyle: Equatable, Sendable {
   }
 
   public struct List: Equatable, Sendable {
-    /// How far each level goes in.
-    public var indent: CGFloat = 12
+    /// The space before the bullet or number. Nested lists start at the text of the item
+    /// around them.
+    public var indent: CGFloat = 8
+
+    /// The space from the start of the bullet or number to the text.
+    public var markerWidth: CGFloat = 16
+
+    /// The space between items, on top of the line spacing.
+    public var itemSpacing: CGFloat = 3
+    public var bulletSize: CGFloat = 5
   }
 
   public struct Math: Equatable, Sendable {
