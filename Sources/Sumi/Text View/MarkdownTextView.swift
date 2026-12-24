@@ -48,7 +48,7 @@ struct MarkdownTextView: NSViewRepresentable {
 
   func updateNSView(_ textView: BlockTextView, context: Context) {
     context.coordinator.openURL = context.environment.openURL
-    textView.show(blocks)
+    textView.show(blocks, streaming: context.environment.markdownStreaming)
   }
 
   func makeCoordinator() -> Coordinator {

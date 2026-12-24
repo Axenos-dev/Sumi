@@ -22,6 +22,11 @@ extension Character {
 }
 
 extension NSFont {
+  /// An emoji font.
+  var drawsInColor: Bool {
+    CTFontGetSymbolicTraits(self).contains(.traitColorGlyphs)
+  }
+
   func adding(_ trait: NSFontDescriptor.SymbolicTraits) -> NSFont {
     let traits = fontDescriptor.symbolicTraits.union(trait)
     let descriptor = fontDescriptor.withSymbolicTraits(traits)

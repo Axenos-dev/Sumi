@@ -17,6 +17,7 @@ final class BlockTextView: NSTextView {
   var boxViewArea: CGRect = .null
   var scrollObservers: [NSObjectProtocol] = []
   var hoveredLinkRange: NSRange?
+  var streamingLink: CADisplayLink?
 
   isolated deinit {
     scrollObservers.forEach(NotificationCenter.default.removeObserver)
@@ -24,7 +25,7 @@ final class BlockTextView: NSTextView {
 
   /// Replaces the text from the first changed block to the end. The blocks before it keep
   /// their text, layout, and views.
-  func show(_ blocks: [TextBlock]) {
+  func show(_ blocks: [TextBlock], streaming: MarkdownStreaming? = nil) {
     let keptCount = zip(blocks, storedBlocks).prefix { $0.id == $1.id }.count
     let isUnchanged = keptCount == blocks.count && keptCount == storedBlocks.count
     guard !isUnchanged, let textStorage else { return }
@@ -37,6 +38,7 @@ final class BlockTextView: NSTextView {
     keepBoxes(in: replacement)
 
     showHoveredLink(at: nil)
+    let oldText = (textStorage.string as NSString).substring(from: location)
     textStorage.beginEditing()
     textStorage.replaceCharacters(
       in: NSRange(location: location, length: textStorage.length - location),
@@ -46,6 +48,7 @@ final class BlockTextView: NSTextView {
 
     storedBlocks = blocks.map { ($0.id, $0.text.length) }
     indexBoxes(from: location)
+    animateNewText(after: oldText, from: location, streaming: streaming)
     textDidChangeLayout()
   }
 
@@ -134,6 +137,7 @@ final class BlockTextView: NSTextView {
     }
 
     placeBoxViews()
+    updateArrivingBoxes()
   }
 
   // MARK: Copy

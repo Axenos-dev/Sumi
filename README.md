@@ -88,6 +88,23 @@ MarkdownText(text)
 
 Use `.symbol` for an SF Symbol, or `.image` for your own `NSImage`. Template images get the link color.
 
+### Streaming animation
+
+`markdownStreaming` animates new text as it arrives. Set it only while streaming:
+
+```swift
+MarkdownText(text)
+  .markdownStreaming(isStreaming ? .blur() : nil)
+```
+
+There is also `.fade()`. For your own animation, map progress from 0 to 1 to `opacity`, `offsetY`, and `blur`:
+
+```swift
+MarkdownStreaming(duration: 0.3) { progress in
+  .init(opacity: progress, offsetY: 3 * (1 - progress))
+}
+```
+
 ### Custom code blocks
 
 `markdownCodeBlock` shows code blocks in one language with custom SwiftUI view, for example a diagram for `mermaid`. The view gets the code and updates while the code streams.
