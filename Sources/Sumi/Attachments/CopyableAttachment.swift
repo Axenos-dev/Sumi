@@ -55,7 +55,8 @@ extension NSAttributedString {
     return text
   }
 
-  /// The visible text of a link, without its icon and the invisible characters in front.
+  /// The visible text of a link, without its icon and the invisible characters around
+  /// it.
   func textRange(ofLinkAt range: NSRange) -> NSRange {
     let string = string as NSString
     let invisible: [unichar] = [0xFFFC, 0x2060, 0x200B]
@@ -63,6 +64,9 @@ extension NSAttributedString {
     var range = range
     while range.length > 0, invisible.contains(string.character(at: range.location)) {
       range.location += 1
+      range.length -= 1
+    }
+    while range.length > 0, invisible.contains(string.character(at: NSMaxRange(range) - 1)) {
       range.length -= 1
     }
     return range

@@ -156,6 +156,7 @@ extension MarkdownConverter {
 
     var paddingAttributes = codeAttributes
     paddingAttributes[.kern] = style.inlineCode.horizontalPadding
+    paddingAttributes[.underlineStyle] = nil
     let padding = NSAttributedString(string: wordJoiner, attributes: paddingAttributes)
 
     // A zero-width space lets the line break right before the code.
@@ -203,13 +204,25 @@ extension MarkdownConverter {
   ) -> NSAttributedString? {
     guard let linkStyle = style.linkStyle else { return nil }
 
-    let markdownLink = MarkdownLink(url: url, label: link.plainText)
-    guard case .symbol(let symbol) = linkStyle.style(markdownLink) else { return nil }
+    let font = attributes[.font] as? NSFont ?? style.bodyFont
+    let image: NSImage?
+    let markdownLink = MarkdownLink(
+      url: url,
+      label: link.plainText,
+      isCode: link.children.allSatisfy { $0 is InlineCode }
+    )
+    switch linkStyle.style(markdownLink) {
+    case .text: return nil
+    case .symbol(let name): image = .symbol(name, font: font)
+    case .image(let icon): image = icon
+    }
 
-    let icon = SymbolAttachment(
-      symbol: symbol,
-      color: attributes[.foregroundColor] as? NSColor ?? style.linkColor,
-      font: attributes[.font] as? NSFont ?? style.bodyFont
+    let icon = IconAttachment(
+      image: image,
+      color: style.linkColor,
+      font: font,
+      spaceBefore: style.link.spaceBeforeIcon,
+      spaceAfter: style.link.spaceAfterIcon
     )
 
     let text = NSMutableAttributedString()

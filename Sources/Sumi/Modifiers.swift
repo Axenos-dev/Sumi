@@ -7,6 +7,9 @@ public struct MarkdownLink {
 
   /// The text of the link, without Markdown.
   public var label: String
+
+  /// Whether the whole text is inline code, which has its own background.
+  public var isCode: Bool
 }
 
 public enum MarkdownLinkStyle {
@@ -16,6 +19,10 @@ public enum MarkdownLinkStyle {
   /// An SF Symbol in the link color before the text. It stays on the line of the first
   /// word, and copies leave it out.
   case symbol(String)
+
+  /// Your own icon before the text, at the size of the image. A template image gets the
+  /// link color.
+  case image(NSImage)
 }
 
 extension View {

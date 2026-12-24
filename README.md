@@ -77,7 +77,7 @@ Note: if `$` in the text are bucks, turn off formulas with `style.math.isEnabled
 
 ### Links
 
-`markdownLinkStyle` picks how each link looks. A link can show an SF Symbol before its text, for example for links to files:
+`markdownLinkStyle` picks how each link looks. A link can show an icon before its text, for example for links to files:
 
 ```swift
 MarkdownText(text)
@@ -85,6 +85,8 @@ MarkdownText(text)
     link.url.isFileURL ? .symbol("doc") : .text
   }
 ```
+
+Use `.symbol` for an SF Symbol, or `.image` for your own `NSImage`. Template images get the link color.
 
 ### Custom code blocks
 

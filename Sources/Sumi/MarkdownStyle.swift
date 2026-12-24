@@ -55,6 +55,10 @@ public struct MarkdownStyle: Equatable, Sendable {
     /// Without one, links are as heavy as the text around them. Links in heavier text,
     /// like headings, keep the weight of that text.
     public var weight: Font.Weight?
+
+    /// Extra space around an icon from `markdownLinkStyle`.
+    public var spaceBeforeIcon: CGFloat = 1.5
+    public var spaceAfterIcon: CGFloat = 5.5
   }
 
   public struct InlineCode: Equatable, Sendable {

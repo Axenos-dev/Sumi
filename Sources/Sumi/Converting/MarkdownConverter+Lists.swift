@@ -90,8 +90,8 @@ extension MarkdownConverter {
 
     if let checkbox = item.checkbox {
       let isChecked = checkbox == .checked
-      let box = SymbolAttachment(
-        symbol: isChecked ? "checkmark.square" : "square",
+      let box = IconAttachment(
+        image: .symbol(isChecked ? "checkmark.square" : "square", font: body),
         color: isChecked ? style.linkColor : .secondaryLabelColor,
         font: body,
         copiedText: isChecked ? "[x]" : "[ ]"
