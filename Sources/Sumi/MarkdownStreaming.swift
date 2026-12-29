@@ -9,13 +9,9 @@ public struct MarkdownStreaming: Sendable {
     public var opacity: Double
     public var offsetY: CGFloat
 
-    /// The blur radius of letters. Emoji, icons, formulas, and images don't blur.
-    public var blur: CGFloat
-
-    public init(opacity: Double = 1, offsetY: CGFloat = 0, blur: CGFloat = 0) {
+    public init(opacity: Double = 1, offsetY: CGFloat = 0) {
       self.opacity = opacity
       self.offsetY = offsetY
-      self.blur = blur
     }
   }
 
@@ -37,16 +33,6 @@ public struct MarkdownStreaming: Sendable {
     }
   }
 
-  public static func blur(
-    duration: TimeInterval = 0.35,
-    radius: CGFloat = 4
-  ) -> MarkdownStreaming {
-    MarkdownStreaming(duration: duration) { progress in
-      let progress = easeOut(progress)
-      return Appearance(opacity: progress, blur: radius * (1 - progress))
-    }
-  }
-
   private static func easeOut(_ progress: Double) -> Double {
     1 - (1 - progress) * (1 - progress)
   }
@@ -61,7 +47,7 @@ extension View {
   ///
   /// ```swift
   /// MarkdownText(text)
-  ///   .markdownStreaming(isStreaming ? .blur() : nil)
+  ///   .markdownStreaming(isStreaming ? .fade() : nil)
   /// ```
   nonisolated public func markdownStreaming(_ streaming: MarkdownStreaming?) -> some View {
     environment(\.markdownStreaming, streaming)

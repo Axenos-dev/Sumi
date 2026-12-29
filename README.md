@@ -94,10 +94,10 @@ Use `.symbol` for an SF Symbol, or `.image` for your own `NSImage`. Template ima
 
 ```swift
 MarkdownText(text)
-  .markdownStreaming(isStreaming ? .blur() : nil)
+  .markdownStreaming(isStreaming ? .fade() : nil)
 ```
 
-There is also `.fade()`. For your own animation, map progress from 0 to 1 to `opacity`, `offsetY`, and `blur`:
+For your own animation, map progress from 0 to 1 to `opacity` and `offsetY`:
 
 ```swift
 MarkdownStreaming(duration: 0.3) { progress in

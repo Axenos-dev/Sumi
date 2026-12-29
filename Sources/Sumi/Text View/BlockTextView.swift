@@ -17,7 +17,6 @@ final class BlockTextView: NSTextView {
   var boxViewArea: CGRect = .null
   var scrollObservers: [NSObjectProtocol] = []
   var hoveredLinkRange: NSRange?
-  var streamingLink: CADisplayLink?
 
   isolated deinit {
     scrollObservers.forEach(NotificationCenter.default.removeObserver)
@@ -137,7 +136,7 @@ final class BlockTextView: NSTextView {
     }
 
     placeBoxViews()
-    updateArrivingBoxes()
+    placeArrivals()
   }
 
   // MARK: Copy

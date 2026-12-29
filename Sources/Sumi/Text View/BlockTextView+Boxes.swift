@@ -94,9 +94,6 @@ extension BlockTextView {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     observeScrollView()
-
-    stopStreamingLink()
-    startStreamingLink()
   }
 
   override func viewDidMoveToSuperview() {
