@@ -79,7 +79,7 @@ extension BlockTextView {
     // Far off screen: drop the views, once.
     if nearVisibleArea.isEmpty {
       if !boxViewArea.isEmpty {
-        placeBoxViews()
+        needsLayout = true
       }
       return
     }
@@ -87,7 +87,7 @@ extension BlockTextView {
     // Scrolled out of the area that has views.
     let visiblePart = viewport.intersection(bounds)
     if !visiblePart.isEmpty, !boxViewArea.contains(visiblePart) {
-      placeBoxViews()
+      needsLayout = true
     }
   }
 
@@ -101,22 +101,33 @@ extension BlockTextView {
     observeScrollView()
   }
 
-  /// A scroll can show a box that has no view yet.
+  /// A scroll can show a box that has no view yet, and so can a row above that changes its
+  /// height. A move comes in steps, so each step only checks, and the layout after the last
+  /// one places the views.
   private func observeScrollView() {
     scrollObservers.forEach(NotificationCenter.default.removeObserver)
     scrollObservers = []
 
     guard window != nil, let clipView = enclosingScrollView?.contentView else { return }
 
-    let names = [NSView.boundsDidChangeNotification, NSView.frameDidChangeNotification]
-    scrollObservers = names.map { name in
-      NotificationCenter.default.addObserver(
-        forName: name,
-        object: clipView,
-        queue: nil
-      ) { [weak self] _ in
-        MainActor.assumeIsolated { self?.visibleAreaDidChange() }
-      }
+    observe(NSView.boundsDidChangeNotification, of: clipView)
+    observe(NSView.frameDidChangeNotification, of: clipView)
+
+    var container = superview
+    while let view = container, view !== clipView.documentView, view !== clipView {
+      observe(NSView.frameDidChangeNotification, of: view)
+      container = view.superview
     }
+  }
+
+  private func observe(_ name: Notification.Name, of view: NSView) {
+    let observer = NotificationCenter.default.addObserver(
+      forName: name,
+      object: view,
+      queue: nil
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.visibleAreaDidChange() }
+    }
+    scrollObservers.append(observer)
   }
 }
