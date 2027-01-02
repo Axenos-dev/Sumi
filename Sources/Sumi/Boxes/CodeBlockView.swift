@@ -151,6 +151,8 @@ final class CodeBlockView: NSView {
     scrollView.hasVerticalScroller = false
     scrollView.autohidesScrollers = true
     scrollView.scrollerStyle = .overlay
+    // The ends of the scroll bar stay out of the round corners.
+    scrollView.scrollerInsets = NSEdgeInsets(top: 0, left: 12, bottom: 0, right: 12)
     scrollView.verticalScrollElasticity = .none
     scrollView.documentView = textView
     addSubview(scrollView)
@@ -210,14 +212,15 @@ final class CodeBlockView: NSView {
     )
   }
 
-  /// The code fills the rest. The text view is as wide as the longest line, to scroll.
+  /// The code fills the rest. The text view is as wide as the longest line, to scroll. The
+  /// scroll view also has the space below the code, so that the scroll bar does not cover it.
   private func layoutCode() {
     let codeHeight = Self.codeHeight(lineCount: content.lineCount, font: content.font)
     scrollView.frame = CGRect(
       x: 0,
       y: Self.padding + Self.headerHeight + Self.headerSpacing,
       width: bounds.width,
-      height: codeHeight
+      height: codeHeight + Self.padding
     )
 
     layoutManager.ensureLayout(for: textContainer)
